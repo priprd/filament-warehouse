@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Filaments Warehouse</title>
   <meta name="description" content="3D Printing Filament Stock Manager — track spools, weights, prices, and NFC tags.">
+  <meta name="theme-color" content="#17191d">
+  <link rel="manifest" href="/static/manifest.webmanifest">
 
   <!-- FontAwesome -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -40,6 +42,9 @@
 
         <button id="btn-nav-add" class="btn btn-primary" onclick="app.openAddModal()">
           <i class="fas fa-plus-circle"></i> Add Spool
+        </button>
+        <button id="install-app-btn" class="btn btn-outline-secondary" type="button" hidden>
+          <i class="fas fa-download"></i> Install App
         </button>
         <button id="auth-open-btn" class="btn btn-outline-info" type="button" data-bs-toggle="modal" data-bs-target="#auth-modal">
           <i class="fas fa-user-circle"></i> <span id="user-username-label">Sign in</span>
@@ -233,6 +238,16 @@
           </div>
 
           <div class="form-group">
+            <label for="field-barcode">Barcode / EAN (Optional)</label>
+            <div class="barcode-input-row">
+              <input type="text" id="field-barcode" class="form-control" maxlength="128" autocomplete="off" placeholder="Scan or enter the box barcode">
+              <button type="button" class="btn btn-outline-primary" onclick="barcodeScanner.open('field-barcode')" aria-label="Scan barcode with camera">
+                <i class="fas fa-barcode"></i> Scan
+              </button>
+            </div>
+          </div>
+
+          <div class="form-group">
             <label>Notes / Settings</label>
             <textarea id="field-notes" class="form-control" rows="2" placeholder="Printing temp 220°C, bed 60°C..."></textarea>
           </div>
@@ -242,6 +257,28 @@
             <button type="submit" class="btn btn-primary">Save Spool</button>
           </div>
         </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Barcode Scanner -->
+  <div class="modal-overlay" id="barcode-modal" aria-labelledby="barcode-modal-title" aria-hidden="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title" id="barcode-modal-title">Scan a filament barcode</h3>
+        <button class="modal-close" type="button" onclick="closeModal('barcode-modal')" aria-label="Close barcode scanner">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p id="barcode-scanner-status" role="status">Point the rear camera at the barcode, or choose a photo.</p>
+        <video id="barcode-camera" class="barcode-camera" autoplay muted playsinline></video>
+        <div class="barcode-scanner-actions">
+          <button type="button" class="btn btn-outline-primary" onclick="document.getElementById('barcode-photo').click()">
+            <i class="fas fa-camera"></i> Take photo / Choose image
+          </button>
+          <input id="barcode-photo" type="file" accept="image/*" capture="environment" hidden>
+          <button type="button" class="btn btn-secondary" onclick="closeModal('barcode-modal')">Cancel</button>
+        </div>
+        <p class="small text-secondary mt-3 mb-0">Camera access requires HTTPS (or localhost). Scanning reads the code only; no photo is uploaded.</p>
       </div>
     </div>
   </div>
@@ -374,6 +411,7 @@
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
   <script src="/static/js/auth.js"></script>
   <script src="/static/js/nfc.js"></script>
+  <script src="/static/js/barcode.js"></script>
   <script src="/static/js/app.js"></script>
 </body>
 </html>

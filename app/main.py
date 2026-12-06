@@ -3,13 +3,14 @@ import os
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
 from fastapi.templating import Jinja2Templates
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.config import settings
-from app.database import engine, Base, SessionLocal, ensure_auth_columns
+from app.database import engine, Base, SessionLocal, ensure_auth_columns, ensure_filament_columns
 from app.models import Filament, PriceHistory, User
 from app.auth import get_password_hash
 from app.routers import filament_router, price_router, nfc_router, auth_router
@@ -19,6 +20,7 @@ logger = logging.getLogger(__name__)
 # Initialize tables
 Base.metadata.create_all(bind=engine)
 ensure_auth_columns()
+ensure_filament_columns()
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
@@ -183,6 +185,14 @@ def seed_default_data():
 @app.get("/livez", include_in_schema=False)
 def liveness():
     return {"status": "ok"}
+
+@app.get("/service-worker.js", include_in_schema=False)
+def service_worker():
+    return FileResponse(
+        os.path.join(static_dir, "service-worker.js"),
+        media_type="application/javascript",
+        headers={"Service-Worker-Allowed": "/"},
+    )
 
 
 @app.get("/readyz", include_in_schema=False)

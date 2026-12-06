@@ -16,7 +16,7 @@ os.environ["TESTING"] = "true"
 os.environ["FEATURE_AUTH_REQUIRED"] = "true"  # this suite covers protected mode
 
 # ── Now set up the test database engine ───────────────────────────────────────
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, inspect
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
@@ -72,6 +72,28 @@ def client():
         yield c
 
 
+def test_existing_filament_table_gets_barcode_column(monkeypatch):
+    legacy_engine = create_engine("sqlite://")
+    with legacy_engine.begin() as connection:
+        connection.exec_driver_sql("CREATE TABLE filaments (id INTEGER PRIMARY KEY)")
+
+    monkeypatch.setattr(_db_module, "engine", legacy_engine)
+    _db_module.ensure_filament_columns()
+    _db_module.ensure_filament_columns()
+
+    columns = {column["name"] for column in inspect(legacy_engine).get_columns("filaments")}
+    assert "barcode" in columns
+    legacy_engine.dispose()
+
+
+def test_pwa_app_shell_routes_are_available(client):
+    assert client.get("/").status_code == 200
+    assert client.get("/static/manifest.webmanifest").status_code == 200
+    service_worker = client.get("/service-worker.js")
+    assert service_worker.status_code == 200
+    assert service_worker.headers["service-worker-allowed"] == "/"
+
+
 # ── Helpers ───────────────────────────────────────────────────────────────────
 def register_and_login(client, username="minion_bob", email="bob@warehouse.io", password="bananaPassword123"):
     """Registers and logs in a test user, returns authorization headers."""
@@ -94,7 +116,7 @@ def register_and_login(client, username="minion_bob", email="bob@warehouse.io", 
     return {"Authorization": f"Bearer {token}"}
 
 
-def create_sample_filament(client, headers, *, nfc_uid="NFC-TEST-001", name="Test PLA", buy_price=25.0):
+def create_sample_filament(client, headers, *, nfc_uid="NFC-TEST-001", name="Test PLA", buy_price=25.0, barcode=None):
     """Create a filament spool and return the JSON response."""
     payload = {
         "name": name,
@@ -107,6 +129,7 @@ def create_sample_filament(client, headers, *, nfc_uid="NFC-TEST-001", name="Tes
         "current_weight_kg": 0.85,
         "spool_weight_g": 200.0,
         "nfc_tag_uid": nfc_uid,
+        "barcode": barcode,
         "notes": "Test spool",
         "buy_price": buy_price,
         "currency": "EUR",
@@ -249,6 +272,27 @@ class TestAuthenticatedWarehouse:
         assert res.status_code == 200
         assert res.json()["id"] == fid
         assert res.json()["name"] == "Prusa PETG"
+
+    def test_logged_in_user_can_create_search_and_update_barcode(self, client):
+        headers = register_and_login(client, username="barcode_user", email="barcode@m.io")
+        created = create_sample_filament(
+            client,
+            headers,
+            barcode="4006381333931",
+        )
+        assert created["barcode"] == "4006381333931"
+
+        search = client.get("/api/filaments", params={"search": "4006381333931"}, headers=headers)
+        assert search.status_code == 200
+        assert [item["id"] for item in search.json()] == [created["id"]]
+
+        updated = client.put(
+            f"/api/filaments/{created['id']}",
+            json={"barcode": "5901234123457"},
+            headers=headers,
+        )
+        assert updated.status_code == 200
+        assert updated.json()["barcode"] == "5901234123457"
 
     def test_logged_in_user_can_edit_spool(self, client):
         """Logged in user can edit spool name, notes, color, and vendor."""

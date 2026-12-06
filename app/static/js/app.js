@@ -96,6 +96,41 @@ class WarehouseApp {
     if (priceForm) {
       priceForm.addEventListener('submit', (e) => this.handleAddPriceHistory(e));
     }
+
+    document.getElementById('barcode-photo')?.addEventListener('change', (event) => {
+      barcodeScanner.decodeImage(event.target.files?.[0]);
+      event.target.value = '';
+    });
+
+    this.setupPwa();
+  }
+
+  setupPwa() {
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/service-worker.js').catch((err) => {
+        console.error('Could not register the app service worker.', err);
+      });
+    }
+
+    const installButton = document.getElementById('install-app-btn');
+    if (!installButton) return;
+    let installPrompt;
+    window.addEventListener('beforeinstallprompt', (event) => {
+      event.preventDefault();
+      installPrompt = event;
+      installButton.hidden = false;
+    });
+    installButton.addEventListener('click', async () => {
+      if (!installPrompt) return;
+      installPrompt.prompt();
+      await installPrompt.userChoice;
+      installPrompt = null;
+      installButton.hidden = true;
+    });
+    window.addEventListener('appinstalled', () => {
+      installPrompt = null;
+      installButton.hidden = true;
+    });
   }
 
   async loadFilaments() {
@@ -163,6 +198,7 @@ class WarehouseApp {
         f.color_name.toLowerCase().includes(this.currentSearch.toLowerCase()) ||
         f.color_hex.toLowerCase().includes(this.currentSearch.toLowerCase()) ||
         (f.vendor_name && f.vendor_name.toLowerCase().includes(this.currentSearch.toLowerCase())) ||
+        (f.barcode && f.barcode.toLowerCase().includes(this.currentSearch.toLowerCase())) ||
         (f.notes && f.notes.toLowerCase().includes(this.currentSearch.toLowerCase()));
       const matchesLowStock = !this.currentLowStockOnly ||
         (f.current_weight_kg <= f.initial_weight_kg * 0.2);
@@ -247,6 +283,9 @@ class WarehouseApp {
       : `background-color: ${resolvedHex};`;
 
     const addedDateStr = f.created_at ? new Date(f.created_at).toLocaleDateString() : '';
+    const barcodeHTML = f.barcode
+      ? `<div class="barcode-row"><i class="fas fa-barcode"></i> <span>Barcode:</span> <code>${escapeHTML(f.barcode)}</code></div>`
+      : '';
 
     return `
       <div class="filament-card" id="filament-card-${f.id}">
@@ -269,6 +308,7 @@ class WarehouseApp {
             <span><i class="fas fa-building"></i> Vendor: ${vendorHTML}</span>
             <span style="font-size:0.75rem; color:var(--text-muted);"><i class="fas fa-calendar-alt"></i> ${addedDateStr}</span>
           </div>
+          ${barcodeHTML}
 
           <div class="weight-section">
             <div class="weight-header">
@@ -340,6 +380,7 @@ class WarehouseApp {
     document.getElementById('field-color-code').value = fil.color_hex;
     document.getElementById('field-vendor-name').value = fil.vendor_name || "";
     document.getElementById('field-vendor-link').value = fil.vendor_link || "";
+    document.getElementById('field-barcode').value = fil.barcode || "";
     if (fil.latest_price !== null && fil.latest_price !== undefined) {
       document.getElementById('field-buy-price').value = fil.latest_price;
     }
@@ -377,6 +418,7 @@ class WarehouseApp {
     document.getElementById('field-initial-weight').value = fil.initial_weight_kg;
     document.getElementById('field-current-weight').value = fil.current_weight_kg;
     document.getElementById('field-nfc-uid').value = fil.nfc_tag_uid || "";
+    document.getElementById('field-barcode').value = fil.barcode || "";
     document.getElementById('field-notes').value = fil.notes || "";
 
     const dateStr = fil.created_at ? new Date(fil.created_at).toISOString().split('T')[0] : new Date().toISOString().split('T')[0];
@@ -402,6 +444,7 @@ class WarehouseApp {
       initial_weight_kg: parseFloat(document.getElementById('field-initial-weight').value),
       current_weight_kg: parseFloat(document.getElementById('field-current-weight').value),
       nfc_tag_uid: document.getElementById('field-nfc-uid').value || null,
+      barcode: document.getElementById('field-barcode').value.trim() || null,
       notes: document.getElementById('field-notes').value || null,
       bought_at: boughtAtIso
     };
@@ -587,6 +630,7 @@ function openModal(id) {
 function closeModal(id) {
   const m = document.getElementById(id);
   if (m) m.classList.remove('active');
+  if (id === 'barcode-modal') barcodeScanner.stop();
 }
 
 function showToast(message, type = "info") {

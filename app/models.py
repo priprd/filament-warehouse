@@ -54,6 +54,7 @@ class Filament(Base):
     spool_weight_g = Column(Float, nullable=False, default=200.0)  # Empty spool weight
     
     nfc_tag_uid = Column(String(100), unique=True, index=True, nullable=True)
+    barcode = Column(String(128), nullable=True)
     notes = Column(Text, nullable=True)
     
     created_at = Column(DateTime, default=utc_now)

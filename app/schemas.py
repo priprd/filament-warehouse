@@ -102,6 +102,7 @@ class FilamentCreate(BaseModel):
     spool_weight_g: float = Field(default=200.0)
     
     nfc_tag_uid: Optional[str] = None
+    barcode: Optional[str] = Field(default=None, max_length=128)
     notes: Optional[str] = None
     
     # Purchase record (allow any number for price, plus editable buy/added date)
@@ -122,6 +123,7 @@ class FilamentUpdate(BaseModel):
     current_weight_kg: Optional[float] = None
     spool_weight_g: Optional[float] = None
     nfc_tag_uid: Optional[str] = None
+    barcode: Optional[str] = Field(default=None, max_length=128)
     notes: Optional[str] = None
     bought_at: Optional[datetime] = None
 
@@ -145,6 +147,7 @@ class FilamentResponse(BaseModel):
     current_weight_kg: float
     spool_weight_g: float
     nfc_tag_uid: Optional[str] = None
+    barcode: Optional[str] = None
     notes: Optional[str] = None
     created_at: datetime
     updated_at: datetime

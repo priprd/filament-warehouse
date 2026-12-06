@@ -27,8 +27,15 @@
    - Native browser **Web NFC API** (`NDEFReader`) on supported mobile devices.
    - **Interactive Desktop NFC Simulator** to simulate scanning tag UIDs and updating remaining spool weight.
 
-6. **Containerized & Versioned**:
+6. **Barcode Scanning & PWA**:
+   - Save a box barcode (EAN/UPC and other common 1D codes) with a spool; barcode values are searchable and editable.
+   - Scan using a supported native browser detector, or take/select a photo. Unsupported browsers load the [MIT-licensed ZXing browser reader](https://github.com/zxing-js/browser) on demand; photos stay on the device.
+   - Installable PWA shell with camera scanning on HTTPS or localhost. Inventory data still requires the warehouse server to be online.
+
+7. **Containerized & Versioned**:
    - Production `Dockerfile`, `docker-compose.yml`, `VERSION` (`v1.0.0`), and `build-container.sh` tag versioning script.
+
+There is no complete public catalog of filament-box barcodes to import: barcodes identify products and variants, while public databases are incomplete and often limited to other categories (for example, [Open Food Facts](https://world.openfoodfacts.org/) covers food products). The scanner accepts any decoded value and stores it on the spool; it does not claim to resolve an unknown barcode to product details.
 
 ---
 
@@ -40,14 +47,19 @@ podman compose up -d --build
 ```
 Open your browser at `http://localhost:8000`.
 
+The PWA can be installed from a supported browser when served over HTTPS (localhost is also considered secure). On iOS, use Safari's **Share → Add to Home Screen**. Camera access requires permission; if camera scanning is unavailable, choose a photo or type the barcode. The app reads and stores the barcode locally through the warehouse API; it does not upload camera images to ZXing or a barcode catalog.
+
 ---
 
 ## Running Automated Tests
 
-Install the listed dependencies and run the complete suite:
+Build the project image and run the complete suite inside a container. Do not install dependencies or run tests in the host Python environment:
 ```bash
-python3 -m pip install -r requirements.txt
-python3 -m pytest tests/ -q
+docker build -f Containerfile -t filaments-warehouse-tests .
+docker run --rm filaments-warehouse-tests python -m pytest tests/ -q
+# OR use Podman
+podman build -f Containerfile -t filaments-warehouse-tests .
+podman run --rm filaments-warehouse-tests python -m pytest tests/ -q
 ```
 
 ---

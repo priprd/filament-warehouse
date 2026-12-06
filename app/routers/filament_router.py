@@ -45,6 +45,7 @@ def build_filament_response(filament: Filament) -> FilamentResponse:
         current_weight_kg=filament.current_weight_kg,
         spool_weight_g=filament.spool_weight_g,
         nfc_tag_uid=filament.nfc_tag_uid,
+        barcode=filament.barcode,
         notes=filament.notes,
         created_at=filament.created_at,
         updated_at=filament.updated_at,
@@ -72,6 +73,7 @@ def get_filaments(
         query = query.filter(
             (Filament.name.ilike(f"%{search}%")) |
             (Filament.color_name.ilike(f"%{search}%")) |
+            (Filament.barcode.ilike(f"%{search}%")) |
             (Filament.notes.ilike(f"%{search}%"))
         )
     if low_stock:
@@ -101,6 +103,7 @@ def create_filament(
         current_weight_kg=filament_in.current_weight_kg,
         spool_weight_g=filament_in.spool_weight_g,
         nfc_tag_uid=filament_in.nfc_tag_uid,
+        barcode=filament_in.barcode,
         notes=filament_in.notes,
         created_at=created_date,
         updated_at=created_date

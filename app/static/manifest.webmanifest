@@ -1,0 +1,18 @@
+{
+  "name": "Filaments Warehouse",
+  "short_name": "Filaments",
+  "description": "Manage 3D printing filament spools and scan their barcodes.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f7f8fa",
+  "theme_color": "#17191d",
+  "icons": [
+    {
+      "src": "/static/icons/warehouse.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

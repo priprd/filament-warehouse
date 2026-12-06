@@ -30,6 +30,16 @@ def ensure_auth_columns():
             if name not in existing:
                 connection.execute(text(f"ALTER TABLE users ADD COLUMN {name} {definition}"))
 
+def ensure_filament_columns():
+    """Add filament fields introduced after the initial table was created."""
+    inspector = inspect(engine)
+    if "filaments" not in inspector.get_table_names():
+        return
+    existing = {column["name"] for column in inspector.get_columns("filaments")}
+    if "barcode" not in existing:
+        with engine.begin() as connection:
+            connection.execute(text("ALTER TABLE filaments ADD COLUMN barcode VARCHAR(128)"))
+
 def get_db():
     db = SessionLocal()
     try:
